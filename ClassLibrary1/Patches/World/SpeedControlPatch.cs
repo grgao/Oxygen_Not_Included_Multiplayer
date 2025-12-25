@@ -50,5 +50,41 @@ namespace ONI_MP.Patches
 			}
 			DebugConsole.Log($"[SpeedControl] Sent SpeedChangePacket (pause toggle): {packet.Speed}");
 		}
+
+		[HarmonyPatch("Pause")]
+		[HarmonyPostfix]
+		public static void Pause_Postfix()
+		{
+			if (IsSyncing) return;
+
+			var packet = new SpeedChangePacket(SpeedChangePacket.SpeedState.Paused);
+			if (MultiplayerSession.IsHost)
+			{
+				PacketSender.SendToAllClients(packet);
+			}
+			else
+			{
+				PacketSender.SendToHost(packet);
+			}
+			DebugConsole.Log($"[SpeedControl] Sent SpeedChangePacket (direct pause): Paused");
+		}
+
+		[HarmonyPatch("Unpause")]
+		[HarmonyPostfix]
+		public static void Unpause_Postfix(SpeedControlScreen __instance)
+		{
+			if (IsSyncing) return;
+
+			var packet = new SpeedChangePacket((SpeedChangePacket.SpeedState)__instance.GetSpeed());
+			if (MultiplayerSession.IsHost)
+			{
+				PacketSender.SendToAllClients(packet);
+			}
+			else
+			{
+				PacketSender.SendToHost(packet);
+			}
+			DebugConsole.Log($"[SpeedControl] Sent SpeedChangePacket (direct unpause): {packet.Speed}");
+		}
 	}
 }
